@@ -221,7 +221,7 @@
       const poster = document.createElement("img");
       poster.src = mediaSrc(reel.img);
       poster.alt = reel.title;
-      poster.loading = IS_MOBILE ? "lazy" : "eager";
+      poster.loading = "lazy";
       poster.decoding = "async";
       media.appendChild(poster);
 

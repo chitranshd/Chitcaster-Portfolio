@@ -105,7 +105,7 @@
 
         card.innerHTML = `
           <div class="pod-card-thumb">
-            <img src="${mediaSrc(ep.img)}" alt="${ep.title}" loading="${IS_MOBILE ? "lazy" : "eager"}" decoding="async" draggable="false" />
+            <img src="${mediaSrc(ep.img)}" alt="${ep.title}" loading="lazy" decoding="async" draggable="false" />
             <span class="pod-card-play" aria-hidden="true">Watch ↗</span>
           </div>
           <div class="pod-card-meta">
@@ -124,8 +124,8 @@
     measure() {
       const w = this.stage.clientWidth || 920;
       if (w < 540) {
-        this.cardStep = 135;
-        this.visibleLimit = 2.15;
+        this.cardStep = Math.round(Math.min(114, w * 0.32));
+        this.visibleLimit = 1.45;
       } else {
         this.cardStep = Math.min(220, Math.max(152, w * 0.22));
         this.visibleLimit = 2.65;

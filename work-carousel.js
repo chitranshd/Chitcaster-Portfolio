@@ -171,7 +171,7 @@
           const img = document.createElement("img");
           img.src = mediaSrc(item.src);
           img.alt = item.title;
-          img.loading = IS_MOBILE && index > 2 ? "lazy" : "eager";
+          img.loading = index > 2 && index < this.total - 2 ? "lazy" : "eager";
           img.decoding = "async";
           img.draggable = false;
           mediaWrap.appendChild(img);

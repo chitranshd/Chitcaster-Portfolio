@@ -10,8 +10,8 @@
     fps: 24,
     loopMode: "once",
     maxDpr: 1.5,
-    preloadConcurrency: IS_MOBILE ? 4 : 6,
-    initialBufferFrames: 18,
+    preloadConcurrency: IS_MOBILE ? 6 : 10,
+    initialBufferFrames: 3,
     focalX: 0.5,
     focalY: 0.5,
     framePath: (index) =>
@@ -68,41 +68,44 @@
         this.viewportObserver.observe(this.canvas);
       }
 
-      // Paint frame 1 immediately for instant first render.
-      const firstFrame = await this.loadFrame(0);
-      if (firstFrame) {
-        this.renderFrameAt(0);
-        this.canvas.classList.add("is-ready");
-      }
+      this.waiters = [];
+
+      // Start frame 0 and remaining frames concurrently so motion begins immediately.
+      const firstPromise = this.loadFrame(0).then((firstFrame) => {
+        if (firstFrame) {
+          this.renderFrameAt(0);
+          this.canvas.classList.add("is-ready");
+        }
+        return firstFrame;
+      });
 
       if (this.prefersReducedMotion.matches) {
+        await firstPromise;
         return;
       }
 
       const remainingPromise = this.preloadRemainingFrames();
-      await this.waitForInitialBuffer();
+      await Promise.all([firstPromise, this.waitForInitialBuffer()]);
       this.play();
       await remainingPromise;
     }
 
-    waitForInitialBuffer() {
+    hasInitialBuffer() {
       const target = Math.min(this.options.initialBufferFrames, this.options.frameCount);
+      for (let i = 0; i < target; i += 1) {
+        if (!this.frames[i]) {
+          return false;
+        }
+      }
+      return true;
+    }
+
+    waitForInitialBuffer() {
+      if (this.hasInitialBuffer()) {
+        return Promise.resolve();
+      }
       return new Promise((resolve) => {
-        const check = () => {
-          let ready = true;
-          for (let i = 0; i < target; i += 1) {
-            if (!this.frames[i]) {
-              ready = false;
-              break;
-            }
-          }
-          if (ready) {
-            resolve();
-          } else {
-            setTimeout(check, 24);
-          }
-        };
-        check();
+        this.waiters.push(resolve);
       });
     }
 
@@ -121,11 +124,18 @@
       return new Promise((resolve) => {
         const img = new Image();
         img.decoding = "async";
+        if (index < 6 && "fetchPriority" in img) {
+          img.fetchPriority = "high";
+        }
 
         const finish = async () => {
           const frameSource = await this.toGpuFrame(img);
           this.frames[index] = frameSource;
           this.loadedCount += 1;
+          if (this.waiters && this.waiters.length > 0 && this.hasInitialBuffer()) {
+            const pending = this.waiters.splice(0, this.waiters.length);
+            pending.forEach((fn) => fn());
+          }
           resolve(frameSource);
         };
 
@@ -327,14 +337,20 @@
     }
   }
 
-  document.addEventListener("DOMContentLoaded", () => {
+  function startHeroPlayer() {
     const canvas = document.getElementById("hero-canvas");
-    if (!canvas) {
+    if (!canvas || window.portfolioAnimation) {
       return;
     }
 
     const player = new FrameSequencePlayer(canvas, CONFIG);
     window.portfolioAnimation = player;
     player.init();
-  });
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", startHeroPlayer);
+  } else {
+    startHeroPlayer();
+  }
 })();
