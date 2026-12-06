@@ -2090,17 +2090,24 @@ body {
   }
 
   .hero-left {
+    order: 1;
     width: 100%;
     height: auto;
-    gap: 28px;
-    padding: 24px 22px 12px;
+    gap: 20px;
+    padding: 24px 22px 4px;
   }
 
   .hero-copy-block {
     margin-top: 0;
   }
 
+  .hero-quote-block {
+    margin-top: 16px;
+    padding-top: 22px;
+  }
+
   .hero-portrait-stage {
+    order: 2;
     position: relative;
     left: auto;
     bottom: auto;
@@ -2109,16 +2116,18 @@ body {
     margin-left: -6%;
     height: auto;
     aspect-ratio: 16 / 9;
-    margin-top: -10px;
+    margin-top: -6px;
   }
 
   .hero-panel {
+    order: 3;
     position: relative;
     top: auto;
     right: auto;
     bottom: auto;
     width: calc(100% - 28px);
-    margin: 0 auto;
+    margin: -4px auto 0;
+    z-index: 4;
     align-items: center;
     padding: 22px 18px 34px;
   }
